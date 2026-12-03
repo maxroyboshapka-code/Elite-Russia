@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Меню</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap">
+<style>
+  :root {
+    --bg: #000;
+    --fg: #fff;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { height: 100%; background: #000; }
+  body { min-height: 100%; background: #000; display: flex; flex-direction: column; }
+  body {
+    position: relative;
+    overflow-x: hidden;
+    overflow-y: auto;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--fg);
+  }
+
+  /* Чёрный экран с переливающимся серым */
+  .shimmer {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(60% 45% at 20% 25%, rgba(150,150,155,.28), transparent 70%),
+      radial-gradient(55% 40% at 80% 55%, rgba(110,110,118,.25), transparent 70%),
+      radial-gradient(70% 50% at 45% 90%, rgba(170,170,175,.18), transparent 70%),
+      #000;
+    background-size: 160% 160%, 170% 170%, 180% 180%, auto;
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: linear-gradient(115deg, transparent 40%, rgba(200,200,205,.10) 50%, transparent 60%);
+    animation: sweep 9s linear infinite;
+  }
+  @keyframes drift {
+    0%   { background-position: 0% 0%, 100% 50%, 50% 100%, 0 0; }
+    100% { background-position: 100% 100%, 0% 50%, 50% 0%, 0 0; }
+  }
+  @keyframes sweep {
+    from { transform: translateX(-30%); }
+    to   { transform: translateX(30%); }
+  }
+
+  /* Кнопки внизу */
+  body:not(.reg-done) .dock { display: none; }
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    width: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,.85) 50%, rgba(0,0,0,0));
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    padding: 16px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 60px;
+    padding: 12px 6px;
+    text-align: center;
+    border: 0;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 600;
+    font-family: inherit;
+    color: #fff;
+    letter-spacing: .02em;
+    cursor: pointer;
+    background: #0b0b0d;
+    z-index: 0;
+    transition: transform .15s ease;
+  }
+  /* радужная рамка */
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 20px;
+    z-index: -2;
+    background: linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2, #ff3b3b);
+    background-size: 300% 100%;
+    animation: flow 6s linear infinite;
+  }
+  /* радужное свечение */
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    z-index: -1;
+    background: linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2, #ff3b3b);
+    background-size: 300% 100%;
+    animation: flow 6s linear infinite;
+    filter: blur(14px);
+    opacity: .35;
+    transition: opacity .2s ease;
+  }
+  .btn span {
+    background: #0b0b0d;
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    z-index: -1;
+  }
+  .btn b { position: relative; font-weight: 600; }
+  .btn:nth-child(2)::before, .btn:nth-child(2)::after { animation-delay: -2s; }
+  .btn:nth-child(3)::before, .btn:nth-child(3)::after { animation-delay: -4s; }
+  .btn:hover::after, .btn:focus-visible::after { opacity: .65; }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+  @keyframes flow {
+    from { background-position: 0% 0; }
+    to   { background-position: 300% 0; }
+  }
+
+  /* Регистрация */
+  .reg {
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    padding: 30px 22px 24px;
+    border-radius: 26px;
+    background: rgba(14,14,16,.72);
+    border: 1px solid rgba(255,255,255,.12);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 24px 70px rgba(0,0,0,.65);
+  }
+  .card h1 { font-size: 28px; font-weight: 700; letter-spacing: .01em; }
+  .card .sub { margin-top: 6px; color: #a0a0a8; font-size: 15px; line-height: 1.4; }
+  .card form { display: grid; gap: 16px; margin-top: 24px; }
+  .field label { display: block; margin-bottom: 7px; font-size: 14px; color: #c9c9cf; }
+  .box {
+    padding: 2px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.14);
+    background-size: 300% 100%;
+    transition: background-color .2s ease;
+  }
+  .box:focus-within {
+    background-image: linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2, #ff3b3b);
+    animation: flow 6s linear infinite;
+  }
+  .box input {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: #0b0b0d;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+  }
+  .box input::placeholder { color: #6d6d75; }
+  .card .submit { margin-top: 6px; min-height: 58px; font-size: 17px; }
+  .done { display: none; text-align: center; padding: 18px 0 6px; }
+  .done.show { display: block; }
+
+  /* Заявление */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 22px; padding: 4px; border-radius: 18px; background: rgba(255,255,255,.07); }
+  .tab { padding: 12px 6px; border: 2px solid transparent; border-radius: 14px; background: transparent; color: #a0a0a8; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .tab[aria-selected="true"] {
+    color: #fff;
+    background: linear-gradient(#0b0b0d, #0b0b0d) padding-box, linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2) border-box;
+  }
+  .tab:focus-visible, .link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .list { display: grid; gap: 10px; margin-top: 18px; }
+  .list[hidden] { display: none; }
+  .item { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+  .item h3 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .item p { margin-top: 4px; color: #a0a0a8; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+  .empty { color: #a0a0a8; font-size: 15px; text-align: center; padding: 18px 0; }
+  .admin { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.12); }
+  .admin .note { color: #a0a0a8; font-size: 14px; line-height: 1.4; }
+  .admin form { margin-top: 14px; }
+  .msg { color: #ff6b6b; font-size: 14px; }
+  .link { display: block; margin-top: 14px; padding: 6px 0; border: 0; background: none; color: #c9c9cf; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+  .box textarea { display: block; width: 100%; padding: 14px 16px; border: 0; border-radius: 14px; background: #0b0b0d; color: #fff; font: inherit; font-size: 16px; outline: none; resize: vertical; min-height: 84px; }
+  .box textarea::placeholder { color: #6d6d75; }
+
+  /* Профиль и форма заявления */
+  .prof { display: grid; justify-items: center; gap: 14px; margin-top: 22px; }
+  .avatar { display: block; width: 132px; height: 132px; padding: 3px; border-radius: 50%; cursor: pointer; background: linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2, #ff3b3b); background-size: 300% 100%; animation: flow 6s linear infinite; }
+  .pic { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #0b0b0d center / cover no-repeat; }
+  .ph { width: 56%; fill: none; stroke: #6d6d75; stroke-width: 1.5; }
+  .pic.has .ph { display: none; }
+  .role { font-family: 'Pacifico', 'Segoe Script', 'Brush Script MT', cursive; font-size: 34px; line-height: 1.2; color: #ff2d3d; text-shadow: 0 0 20px rgba(255,45,61,.55); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); opacity: 0; }
+  .sr:focus-visible + .btn { outline: 2px solid #fff; outline-offset: 4px; }
+  .card label.btn { margin-top: 18px; }
+  .fsec { margin-top: 6px; padding-bottom: 8px; font-size: 19px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.14); }
+  .hint { margin-top: 6px; font-size: 13px; color: #8a8a92; }
+  .item p.sec { margin-top: 10px; color: #fff; font-weight: 600; }
+  .chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .chips legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: #c9c9cf; }
+  .chips .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .chips label { position: relative; display: block; }
+  .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .chips span { display: block; padding: 12px 4px; text-align: center; font-size: 15px; font-weight: 600; color: #c9c9cf; border: 2px solid transparent; border-radius: 14px; background: linear-gradient(#0b0b0d, #0b0b0d) padding-box, linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)) border-box; }
+  .chips input:checked + span { color: #fff; background: linear-gradient(#0b0b0d, #0b0b0d) padding-box, linear-gradient(90deg, #ff3b3b, #ff9f0a, #ffd60a, #32d74b, #0ab4ff, #5e5ce6, #bf5af2) border-box; }
+  .chips input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+  .chips .grp { margin: 16px 0 8px; font-size: 13px; color: #8a8a92; }
+  .chips legend + .grp { margin-top: 0; }
+  .chips .opts.five { grid-template-columns: repeat(5, 1fr); }
+  .chips .opts.five span { font-size: 14px; padding: 12px 2px; }
+  .chips .opts.cats { grid-template-columns: 1fr 1fr 1.6fr; }
+  .chips .opts.cats span { font-size: 14px; padding: 12px 2px; }
+  .chips .grpbox[hidden] { display: none; }
+  .opener { display: grid; gap: 14px; margin-bottom: 24px; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .opener[hidden] { display: none; }
+  .opener .chips, .opener .btn { margin: 0; }
+  .orow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .orow h3 { font-size: 15px; }
+  .orow .rv { padding: 8px 12px; font-size: 14px; flex: none; }
+  .online { margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); text-align: left; }
+  .online h3 { font-size: 16px; font-weight: 700; }
+  .online h3 span { color: #32d74b; }
+  .onrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 15px; overflow-wrap: anywhere; }
+  .onrow small { margin-left: auto; color: #8a8a92; font-size: 13px; flex: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #32d74b; box-shadow: 0 0 10px #32d74b; flex: none; animation: pulse 2s ease-in-out infinite; }
+  .online .empty { padding: 10px 0 0; text-align: left; font-size: 14px; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .dock { flex-wrap: wrap; }
+  #go-on { flex: 1 1 100%; min-height: 52px; font-size: 15px; }
+  .btn:nth-child(4)::before, .btn:nth-child(4)::after { animation-delay: -1s; }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+  .item p.status { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .item p.status.wait { color: #d0d0d6; background: rgba(255,255,255,.1); }
+  .item p.status.ok { color: #32d74b; background: rgba(50,215,75,.14); }
+  .item p.status.no { color: #ff6b6b; background: rgba(255,59,59,.14); }
+  .review { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .rv { padding: 12px 6px; border: 2px solid transparent; border-radius: 12px; color: #fff; background: #0b0b0d; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .rv.ok { border-color: #32d74b; }
+  .rv.no { border-color: #ff3b3b; }
+  .rv[aria-pressed="true"].ok { background: #1d7a31; }
+  .rv[aria-pressed="true"].no { background: #a32424; }
+  .rv:active { transform: scale(.97); }
+  .rv:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .wrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .wrow .left { min-width: 0; }
+  .wrow .left p { margin-top: 4px; }
+  .wrow p.status { margin-top: 0; max-width: 46%; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .avatar { animation: none; } }
+  .done h2 { font-size: 24px; margin-bottom: 8px; }
+  .done p { color: #a0a0a8; font-size: 15px; }
+  .card.ok form, .card.ok .head { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .box:focus-within { animation: none; }
+    .shimmer, .shimmer::after, .btn::before, .btn::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="shimmer" aria-hidden="true"></div>
+
+  <main class="reg">
+    <section class="card" id="card" aria-labelledby="reg-title">
+      <div class="head">
+        <h1 id="reg-title">Регистрация</h1>
+        <p class="sub">Создайте аккаунт, чтобы подать заявление и следить за временем ожидания.</p>
+      </div>
+
+      <form id="regform" novalidate>
+        <div class="field">
+          <label for="nick">Ваш игровой ник</label>
+          <div class="box"><input id="nick" name="nick" type="text" autocomplete="username" autocapitalize="off" maxlength="32" placeholder="Alexandr_Alexandrovich" required></div>
+        </div>
+        <div class="field">
+          <label for="level">Ваш игровой уровень</label>
+          <div class="box"><input id="level" name="level" type="number" inputmode="numeric" min="10" step="1" placeholder="Минимум 10" required></div>
+        </div>
+        <div class="field">
+          <label for="pass">Создайте пароль</label>
+          <div class="box"><input id="pass" name="pass" type="password" autocomplete="new-password" placeholder="Не короче 6 символов" minlength="6" required></div>
+        </div>
+        <div class="field">
+          <label for="pass2">Повторите пароль</label>
+          <div class="box"><input id="pass2" name="pass2" type="password" autocomplete="new-password" placeholder="Ещё раз тот же пароль" required></div>
+        </div>
+        <div class="field">
+          <label for="forum">Ваша ссылка на форум</label>
+          <div class="box"><input id="forum" name="forum" type="url" inputmode="url" autocapitalize="off" placeholder="https://" required></div>
+        </div>
+        <p id="err" role="alert" style="color:#ff6b6b;font-size:15px;font-weight:600;"></p>
+        <button class="btn submit" type="submit"><span></span><b>Зарегистрироваться</b></button>
+      </form>
+
+      <div class="done" id="done" aria-live="polite">
+        <h2 id="hello">Готово</h2>
+        <p>Аккаунт создан. Теперь можно подать заявление.</p>
+        <button class="link" id="relog" type="button" style="margin: 14px auto 0;">Зарегистрироваться заново</button>
+      </div>
+    </section>
+
+    <section class="card" id="appcard" aria-labelledby="app-title" hidden>
+      <h1 id="app-title">Заявление</h1>
+      <p class="sub">Выберите сервер, на который хотите подать заявление.</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" data-city="Москва" aria-selected="true">Москва</button>
+        <button class="tab" role="tab" type="button" data-city="Санкт-Петербург" aria-selected="false">Санкт-Петербург</button>
+      </div>
+
+      <div class="list" id="applist" aria-live="polite" hidden></div>
+
+      <div class="admin">
+        <div id="guest">
+          <p class="note">Список заявлений виден только администратору. Свои заявления и их статус смотрите в разделе «Время ожидания».</p>
+        </div>
+
+        <div id="adm">
+          <div class="opener" id="opener" hidden>
+            <h2 class="fsec">Открыть набор</h2>
+            <p class="note">Набор открывается на сервере: <b id="curcity2">Москва</b>. Игроки смогут выбрать только то, что вы откроете.</p>
+            <fieldset class="chips">
+              <legend>Какой набор открыть</legend>
+              <div class="opts cats">
+                <label><input type="radio" name="cat" value="gos"><span>Госс</span></label>
+                <label><input type="radio" name="cat" value="opg"><span>ОПГ</span></label>
+                <label><input type="radio" name="cat" value="adm"><span>Администратор</span></label>
+              </div>
+
+              <div class="grpbox" id="box-gos" hidden>
+              <p class="grp">Госс</p>
+              <div class="opts">
+                <label><input type="radio" name="pick" value="УМВД"><span>УМВД</span></label>
+                <label><input type="radio" name="pick" value="ЦБ"><span>ЦБ</span></label>
+                <label><input type="radio" name="pick" value="ПРА-ВО"><span>ПРА-ВО</span></label>
+                <label><input type="radio" name="pick" value="СМИ"><span>СМИ</span></label>
+                <label><input type="radio" name="pick" value="ВЧ"><span>ВЧ</span></label>
+                <label><input type="radio" name="pick" value="ФСИН"><span>ФСИН</span></label>
+              </div>
+              </div>
+
+              <div class="grpbox" id="box-adm" hidden>
+              <p class="grp">Администратор</p>
+              <div class="opts five">
+                <label><input type="radio" name="pick" value="Администратор 1 лвл"><span>1 лвл</span></label>
+                <label><input type="radio" name="pick" value="Администратор 2 лвл"><span>2 лвл</span></label>
+                <label><input type="radio" name="pick" value="Администратор 3 лвл"><span>3 лвл</span></label>
+                <label><input type="radio" name="pick" value="Администратор 4 лвл"><span>4 лвл</span></label>
+                <label><input type="radio" name="pick" value="Администратор 5 лвл"><span>5 лвл</span></label>
+              </div>
+              </div>
+
+              <div class="grpbox" id="box-opg" hidden>
+              <p class="grp">ОПГ</p>
+              <div class="opts">
+                <label><input type="radio" name="pick" value="ОПГ: ЛЫТ"><span>ЛЫТ</span></label>
+                <label><input type="radio" name="pick" value="ОПГ: БАТ"><span>БАТ</span></label>
+                <label><input type="radio" name="pick" value="ОПГ: АРЗ"><span>АРЗ</span></label>
+              </div>
+              </div>
+            </fieldset>
+            <p class="msg" id="openerr" role="alert"></p>
+            <button class="btn submit" id="addtarget" type="button"><span></span><b>Открыть набор</b></button>
+            <div class="list" id="opened"></div>
+          </div>
+
+          <p class="note">Заявление будет подано на сервер: <b id="curcity">Москва</b>.</p>
+          <form id="appform" novalidate>
+            <h2 class="fsec">ОСС information</h2>
+            <div class="field">
+              <label for="f-nick">1. Ваш игровой ник:</label>
+              <div class="box"><input id="f-nick" type="text" maxlength="32" placeholder="Alexandr_Alexandrovich"></div>
+            </div>
+            <div class="field">
+              <label for="f-level">2. Ваш игровой уровень:</label>
+              <div class="box"><input id="f-level" type="number" inputmode="numeric" min="1" step="1" placeholder="Например, 12"></div>
+            </div>
+            <div class="field">
+              <label for="f-online">3. Ваш средний онлайн:</label>
+              <div class="box"><input id="f-online" type="text" maxlength="40" placeholder="Например, 5 часов в день"></div>
+            </div>
+
+            <h2 class="fsec">Ic information</h2>
+            <div class="field">
+              <label for="f-name">1. Ваше имя:</label>
+              <div class="box"><input id="f-name" type="text" maxlength="40" autocomplete="off"></div>
+            </div>
+            <div class="field">
+              <label for="f-age">2. Сколько вам лет:</label>
+              <div class="box"><input id="f-age" type="number" inputmode="numeric" min="1" step="1"></div>
+              <p class="hint">14-15 и больше - премьер</p>
+            </div>
+            <div class="field">
+              <label for="f-about">3. Расскажите о себе более понятно, чтобы администратор мог сразу понять:</label>
+              <div class="box"><textarea id="f-about" rows="5" maxlength="1000"></textarea></div>
+              <p class="hint">Минимум 4-5 предложений</p>
+            </div>
+            <div class="field">
+              <label for="f-tz">4. Ваш часовой пояс:</label>
+              <div class="box"><input id="f-tz" type="text" maxlength="40" placeholder="Например, МСК (UTC+3)"></div>
+            </div>
+            <div class="field">
+              <label for="f-contact">5. Ваш юзернейм в телеграм/вк:</label>
+              <div class="box"><input id="f-contact" type="text" maxlength="60" autocapitalize="off" placeholder="@username"></div>
+            </div>
+            <fieldset class="chips" id="targetset">
+              <legend>На кого подавать заявление</legend>
+              <div class="opts" id="targets"></div>
+              <p class="hint" id="notargets" hidden>Администратор ещё не открыл набор на этом сервере.</p>
+            </fieldset>
+            <p class="msg" id="apperr" role="alert"></p>
+            <button class="btn submit" type="submit"><span></span><b>Создать заявление</b></button>
+          </form>
+        </div>
+      </div>
+
+      <button class="link" id="back" type="button">Назад к регистрации</button>
+    </section>
+
+    <section class="card" id="profcard" aria-labelledby="prof-title" hidden>
+      <h1 id="prof-title">Профиль</h1>
+      <p class="sub">Нажмите на круг, чтобы установить фото.</p>
+
+      <div class="prof">
+        <label class="avatar" for="photo" aria-label="Выбрать фото профиля">
+          <span class="pic" id="pic"><svg class="ph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+        </label>
+      </div>
+
+      <input class="sr" id="photo" type="file" accept="image/*">
+      <label class="btn submit" for="photo"><span></span><b>Установить фото</b></label>
+
+      <div class="prof">
+        <p class="role" id="role" hidden>Администратор</p>
+      </div>
+
+      <div class="admin">
+        <div id="p-guest">
+          <form id="loginform" novalidate>
+            <div class="field">
+              <label for="acode">Код доступа администратора</label>
+              <div class="box"><input id="acode" type="password" autocomplete="off" placeholder="Введите код"></div>
+            </div>
+            <p class="msg" id="loginerr" role="alert"></p>
+            <button class="btn submit" type="submit"><span></span><b>Войти как администратор</b></button>
+          </form>
+        </div>
+        <div id="p-admin" hidden>
+          <p class="note">Режим администратора включён: теперь можно создавать заявления.</p>
+          <button class="link" id="logout" type="button">Выйти из режима администратора</button>
+        </div>
+      </div>
+
+      <button class="link" id="back2" type="button">Назад к регистрации</button>
+    </section>
+
+    <section class="card" id="waitcard" aria-labelledby="wait-title" hidden>
+      <h1 id="wait-title">Время ожидания</h1>
+      <p class="sub">Ваши заявления, дата подачи и результат проверки.</p>
+      <div class="list" id="waitlist" aria-live="polite"></div>
+      <button class="link" id="back3" type="button">Назад к регистрации</button>
+    </section>
+
+    <section class="card" id="oncard" aria-labelledby="on-title" hidden>
+      <h1 id="on-title">Администрация онлайн</h1>
+      <p class="sub">Кто из администрации сейчас в сети.</p>
+      <div class="online" id="online">
+        <h3>Сейчас в сети: <span id="oncount">0</span></h3>
+        <div id="onlist" aria-live="polite"></div>
+      </div>
+      <button class="link" id="back4" type="button">Назад к регистрации</button>
+    </section>
+  </main>
+
+  <nav class="dock">
+    <button class="btn" type="button" id="go-app"><span></span><b>Заявление</b></button>
+    <button class="btn" type="button" id="go-prof"><span></span><b>Профиль</b></button>
+    <button class="btn" type="button" id="go-wait"><span></span><b>Время ожидания</b></button>
+    <button class="btn" type="button" id="go-on"><span></span><b>Администрация онлайн</b></button>
+  </nav>
+<script>
+    (function () {
+      var form = document.getElementById('regform');
+      var err = document.getElementById('err');
+      new MutationObserver(function () {
+        if (err.textContent) err.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }).observe(err, { childList: true, characterData: true, subtree: true });
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = form.elements.nick.value.trim();
+        var level = parseInt(form.elements.level.value, 10);
+        var forum = form.elements.forum.value.trim();
+        if (forum && forum.indexOf('://') === -1) forum = 'https://' + forum;
+        var pass = form.elements.pass.value;
+        var pass2 = form.elements.pass2.value;
+        if (!/^\S{3,32}$/.test(name)) { err.textContent = 'Введите игровой ник: от 3 до 32 символов без пробелов.'; form.elements.nick.focus(); return; }
+        if (!(level >= 10)) { err.textContent = 'Нужен игровой уровень не ниже 10.'; form.elements.level.focus(); return; }
+        if (pass.length < 6) { err.textContent = 'Пароль должен быть не короче 6 символов.'; form.elements.pass.focus(); return; }
+        if (pass !== pass2) { err.textContent = 'Пароли не совпадают.'; form.elements.pass2.focus(); return; }
+        try { var u = new URL(forum); if (u.protocol !== 'http:' && u.protocol !== 'https:') throw 0; } catch (x) { err.textContent = 'Вставьте ссылку на ваш профиль на форуме.'; form.elements.forum.focus(); return; }
+        err.textContent = '';
+        document.getElementById('hello').textContent = 'Добро пожаловать, ' + name + '!';
+        document.getElementById('card').classList.add('ok');
+        window.CUR_NICK = name;
+        try { localStorage.setItem('reg-v1', JSON.stringify({ nick: name, level: level, forum: forum })); } catch (x) {}
+        document.body.classList.add('reg-done');
+        document.getElementById('done').classList.add('show');
+      });
+
+      try {
+        var saved = JSON.parse(localStorage.getItem('reg-v1') || 'null');
+        if (saved && saved.nick) {
+          window.CUR_NICK = saved.nick;
+          document.getElementById('hello').textContent = 'С возвращением, ' + saved.nick + '!';
+          document.getElementById('card').classList.add('ok');
+          document.body.classList.add('reg-done');
+          document.getElementById('done').classList.add('show');
+        }
+      } catch (x) {}
+
+      document.getElementById('relog').addEventListener('click', function () {
+        try { localStorage.removeItem('reg-v1'); } catch (x) {}
+        location.reload();
+      });
+    })();
+  </script>
+<script>
+    (function () {
+      var ADMIN_CODE = 'admin2026';
+      var KEY = 'apps-v2';
+      var city = 'Москва';
+      var isAdmin = false;
+      var apps = { 'Москва': [], 'Санкт-Петербург': [] };
+      try {
+        var s = localStorage.getItem(KEY);
+        if (s) { var p = JSON.parse(s); if (p && p['Москва'] && p['Санкт-Петербург']) apps = p; }
+      } catch (e) {}
+      function save() { try { localStorage.setItem(KEY, JSON.stringify(apps)); } catch (e) {} }
+      function $(id) { return document.getElementById(id); }
+
+      function render() {
+        var list = $('applist');
+        list.textContent = '';
+        var items = apps[city];
+        if (!items.length) {
+          var em = document.createElement('p');
+          em.className = 'empty';
+          em.textContent = 'На этом сервере пока нет заявлений.';
+          list.appendChild(em);
+        }
+        items.forEach(function (a) {
+          var d = document.createElement('div');
+          d.className = 'item';
+          var h = document.createElement('h3');
+          h.textContent = a.nick;
+          d.appendChild(h);
+          [['Заявление на', a.leader], ['ОСС information', null], ['Игровой уровень', a.level], ['Средний онлайн', a.online], ['Ic information', null], ['Имя', a.name], ['Возраст', a.age], ['О себе', a.about], ['Часовой пояс', a.tz], ['Телеграм/ВК', a.contact]].forEach(function (r) {
+            var p = document.createElement('p');
+            if (r[1] === null) { p.className = 'sec'; p.textContent = r[0]; }
+            else { p.textContent = r[0] + ': ' + (r[1] || '—'); }
+            d.appendChild(p);
+          });
+          var st = document.createElement('p');
+          st.className = 'status ' + (a.status === 'ok' ? 'ok' : a.status === 'no' ? 'no' : 'wait');
+          st.textContent = a.status === 'ok' ? 'Одобрено' : a.status === 'no' ? 'Отказано' : 'На рассмотрении';
+          d.insertBefore(st, h.nextSibling);
+          if (isAdmin) {
+            var bar = document.createElement('div');
+            bar.className = 'review';
+            [['ok', 'Одобрено'], ['no', 'Отказано']].forEach(function (x) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'rv ' + x[0];
+              b.textContent = x[1];
+              if (a.status === x[0]) b.setAttribute('aria-pressed', 'true');
+              b.addEventListener('click', function () { a.status = (a.status === x[0]) ? '' : x[0]; save(); render(); });
+              bar.appendChild(b);
+            });
+            d.appendChild(bar);
+          }
+          list.appendChild(d);
+        });
+        $('curcity').textContent = city;
+        renderTargets();
+      }
+
+      function setCity(c) {
+        city = c;
+        document.querySelectorAll('.tab').forEach(function (t) {
+          t.setAttribute('aria-selected', t.dataset.city === c ? 'true' : 'false');
+        });
+        render();
+      }
+      document.querySelectorAll('.tab').forEach(function (t) {
+        t.addEventListener('click', function () { setCity(t.dataset.city); });
+      });
+
+      function setAdmin(v) {
+        isAdmin = v;
+        $('guest').hidden = v; $('applist').hidden = !v;
+        $('p-guest').hidden = v; $('p-admin').hidden = !v;
+        $('role').hidden = !v;
+        $('opener').hidden = !v;
+        if (v) pingOnline(); else leaveOnline();
+        render();
+      }
+
+      $('loginform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if ($('acode').value === ADMIN_CODE) { $('acode').value = ''; $('loginerr').textContent = ''; setAdmin(true); }
+        else { $('loginerr').textContent = 'Неверный код администратора.'; }
+      });
+      $('logout').addEventListener('click', function () { setAdmin(false); });
+
+      $('appform').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = function (id) { return $('f-' + id).value.trim(); };
+        var rec = { nick: v('nick'), level: v('level'), online: v('online'), name: v('name'), age: v('age'), about: v('about'), tz: v('tz'), contact: v('contact'), leader: ($('appform').querySelector('input[name="leader"]:checked') || {}).value || '' };
+        var need = [['nick', 'Ваш игровой ник'], ['level', 'Ваш игровой уровень'], ['online', 'Ваш средний онлайн'], ['name', 'Ваше имя'], ['age', 'Сколько вам лет'], ['about', 'Расскажите о себе'], ['tz', 'Ваш часовой пояс'], ['contact', 'Ваш юзернейм в телеграм/вк']];
+        for (var i = 0; i < need.length; i++) {
+          if (!rec[need[i][0]]) { $('apperr').textContent = 'Заполните поле: ' + need[i][1] + '.'; $('f-' + need[i][0]).focus(); return; }
+        }
+        if (!rec.leader) { $('apperr').textContent = targets[city].length ? 'Выберите, на кого подаёте заявление.' : 'На этом сервере набор ещё не открыт администратором.'; return; }
+        var sentences = rec.about.split(/[.!?]+/).filter(function (x) { return x.trim().length > 1; }).length;
+        if (sentences < 4) { $('apperr').textContent = 'Расскажите о себе: минимум 4-5 предложений (сейчас ' + sentences + ').'; $('f-about').focus(); return; }
+        rec.created = Date.now();
+        rec.author = window.CUR_NICK || '';
+        apps[city].unshift(rec);
+        save();
+        $('appform').reset();
+        $('apperr').textContent = '';
+        render();
+      });
+
+      function show(app) {
+        $('card').hidden = app !== 'reg';
+        $('appcard').hidden = app !== 'app';
+        $('profcard').hidden = app !== 'prof';
+        $('waitcard').hidden = app !== 'wait';
+        $('oncard').hidden = app !== 'on';
+        if (app === 'on') renderOnline();
+        if (app === 'wait') renderWait();
+        document.body.scrollTop = 0;
+      }
+      $('go-app').addEventListener('click', function () { show('app'); });
+      $('go-prof').addEventListener('click', function () { show('prof'); });
+      $('back').addEventListener('click', function () { show('reg'); });
+      $('back2').addEventListener('click', function () { show('reg'); });
+      $('back3').addEventListener('click', function () { show('reg'); });
+      $('go-wait').addEventListener('click', function () { show('wait'); });
+      $('go-on').addEventListener('click', function () { show('on'); });
+      $('back4').addEventListener('click', function () { show('reg'); });
+
+      var AV = 'avatar-v1';
+      var pic = $('pic');
+      function showAvatar(src) { if (src) { pic.style.backgroundImage = 'url(' + src + ')'; pic.classList.add('has'); } }
+      try { showAvatar(localStorage.getItem(AV)); } catch (e) {}
+      $('photo').addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (!f || f.type.indexOf('image/') !== 0) return;
+        var r = new FileReader();
+        r.onload = function () {
+          var img = new Image();
+          img.onload = function () {
+            var s = 256, c = document.createElement('canvas');
+            c.width = s; c.height = s;
+            var m = Math.min(img.width, img.height);
+            c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+            var url = c.toDataURL('image/jpeg', 0.85);
+            showAvatar(url);
+            try { localStorage.setItem(AV, url); } catch (e) {}
+          };
+          img.src = r.result;
+        };
+        r.readAsDataURL(f);
+      });
+
+      function renderWait() {
+        var box = $('waitlist');
+        box.textContent = '';
+        var me = (window.CUR_NICK || '').toLowerCase();
+        var mine = [];
+        Object.keys(apps).forEach(function (c) {
+          apps[c].forEach(function (a) {
+            if (me && ((a.author || '').toLowerCase() === me || (a.nick || '').toLowerCase() === me)) mine.push({ a: a, c: c });
+          });
+        });
+        mine.sort(function (x, y) { return (y.a.created || 0) - (x.a.created || 0); });
+        if (!mine.length) {
+          var em = document.createElement('p');
+          em.className = 'empty';
+          em.textContent = 'У вас пока нет заявлений.';
+          box.appendChild(em);
+          return;
+        }
+        mine.forEach(function (m) {
+          var a = m.a;
+          var row = document.createElement('div');
+          row.className = 'item wrow';
+          var left = document.createElement('div');
+          left.className = 'left';
+          var h = document.createElement('h3');
+          h.textContent = a.leader || 'Заявление';
+          var meta = document.createElement('p');
+          var when = a.created ? new Date(a.created).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'дата не указана';
+          meta.textContent = 'Сервер ' + m.c + ', ' + when;
+          left.appendChild(h);
+          left.appendChild(meta);
+          var st = document.createElement('p');
+          st.className = 'status ' + (a.status === 'ok' ? 'ok' : a.status === 'no' ? 'no' : 'wait');
+          st.textContent = a.status === 'ok' ? 'Одобрено' : a.status === 'no' ? 'Отказано' : 'Ожидается проверка';
+          row.appendChild(left);
+          row.appendChild(st);
+          box.appendChild(row);
+        });
+      }
+
+      var boxes = { gos: $('box-gos'), adm: $('box-adm'), opg: $('box-opg') };
+      function showBox(k) { Object.keys(boxes).forEach(function (n) { boxes[n].hidden = n !== k; }); }
+      document.querySelectorAll('input[name="cat"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+          showBox(r.value);
+          document.querySelectorAll('input[name="pick"]').forEach(function (x) { x.checked = false; });
+        });
+      });
+      $('appform').addEventListener('reset', function () { showBox(''); });
+
+      var TKEY = 'targets-v1';
+      var targets = { 'Москва': [], 'Санкт-Петербург': [] };
+      try {
+        var ts = JSON.parse(localStorage.getItem(TKEY) || 'null');
+        if (ts && ts['Москва'] && ts['Санкт-Петербург']) targets = ts;
+      } catch (e) {}
+      function saveTargets() { try { localStorage.setItem(TKEY, JSON.stringify(targets)); } catch (e) {} }
+
+      function renderTargets() {
+        var box = $('targets');
+        var prev = box.querySelector('input:checked');
+        var sel = prev ? prev.value : '';
+        box.textContent = '';
+        var list = targets[city];
+        $('notargets').hidden = list.length > 0;
+        list.forEach(function (val) {
+          var lab = document.createElement('label');
+          var inp = document.createElement('input');
+          inp.type = 'radio'; inp.name = 'leader'; inp.value = val;
+          if (val === sel) inp.checked = true;
+          var sp = document.createElement('span');
+          sp.textContent = val;
+          lab.appendChild(inp); lab.appendChild(sp);
+          box.appendChild(lab);
+        });
+        $('curcity2').textContent = city;
+        var op = $('opened');
+        op.textContent = '';
+        if (!list.length) {
+          var em = document.createElement('p');
+          em.className = 'empty';
+          em.textContent = 'Набор на этом сервере пока не открыт.';
+          op.appendChild(em);
+        }
+        list.forEach(function (val, i) {
+          var row = document.createElement('div');
+          row.className = 'item orow';
+          var h = document.createElement('h3');
+          h.textContent = val;
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rv no';
+          b.textContent = 'Убрать';
+          b.addEventListener('click', function () { targets[city].splice(i, 1); saveTargets(); renderTargets(); });
+          row.appendChild(h); row.appendChild(b);
+          op.appendChild(row);
+        });
+      }
+
+      $('addtarget').addEventListener('click', function () {
+        var chk = document.querySelector('#opener input[name="pick"]:checked');
+        if (!chk) { $('openerr').textContent = 'Выберите, какой набор открыть.'; return; }
+        $('openerr').textContent = '';
+        if (targets[city].indexOf(chk.value) === -1) targets[city].push(chk.value);
+        saveTargets();
+        renderTargets();
+      });
+
+      var OKEY = 'online-v1';
+      function readOnline() { try { return JSON.parse(localStorage.getItem(OKEY) || '[]'); } catch (e) { return []; } }
+      function writeOnline(a) { try { localStorage.setItem(OKEY, JSON.stringify(a)); } catch (e) {} }
+      function myName() { return window.CUR_NICK || 'Администратор'; }
+      function renderOnline() {
+        var box = $('onlist');
+        box.textContent = '';
+        var now = Date.now();
+        var a = readOnline().filter(function (x) { return now - x.t < 90000; });
+        $('oncount').textContent = a.length;
+        if (!a.length) {
+          var em = document.createElement('p');
+          em.className = 'empty';
+          em.textContent = 'Сейчас никого нет в сети.';
+          box.appendChild(em);
+          return;
+        }
+        a.forEach(function (x) {
+          var row = document.createElement('div');
+          row.className = 'onrow';
+          var d = document.createElement('span');
+          d.className = 'dot';
+          var n = document.createElement('span');
+          n.textContent = x.nick;
+          var s = document.createElement('small');
+          s.textContent = 'в сети';
+          row.appendChild(d); row.appendChild(n); row.appendChild(s);
+          box.appendChild(row);
+        });
+      }
+      function pingOnline() {
+        if (!isAdmin) return;
+        var me = myName();
+        var a = readOnline().filter(function (x) { return x.nick !== me; });
+        a.push({ nick: me, t: Date.now() });
+        writeOnline(a);
+        renderOnline();
+      }
+      function leaveOnline() {
+        var me = myName();
+        writeOnline(readOnline().filter(function (x) { return x.nick !== me; }));
+        renderOnline();
+      }
+      setInterval(function () { pingOnline(); renderOnline(); }, 30000);
+      window.addEventListener('pagehide', function () { if (isAdmin) leaveOnline(); });
+      window.addEventListener('storage', renderOnline);
+      renderOnline();
+
+      render();
+    })();
+  </script>
+<script>
+    document.querySelectorAll('form').forEach(function (f) {
+      var btn = f.querySelector('button[type="submit"]');
+      if (!btn) return;
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      });
+    });
+  </script>
+</body>
+</html>
